@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Tablero FCH</title>
+<style>
+  :root{
+    --bg:#f6f5f3; --panel:#ffffff; --ink:#1c1c1e; --sub:#6b6b6f;
+    --line:#e4e2de; --accent:#2f6f5e; --accent-soft:#e3efe9;
+    --red:#c5453b; --orange:#d98a2b; --green:#3f8f5f; --gray:#9a9a9a;
+    --font: 'Inter', -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;}
+  header{padding:24px 28px 12px;border-bottom:1px solid var(--line);background:var(--panel);}
+  h1{font-size:19px;margin:0 0 2px;letter-spacing:-0.01em;}
+  .sub{color:var(--sub);font-size:12.5px;}
+  .setup{margin:14px 28px;padding:12px 14px;background:#fff8ea;border:1px solid #eddca0;border-radius:8px;font-size:12.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .setup input{flex:1;min-width:220px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;}
+  .setup button{padding:7px 14px;border:none;background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:12.5px;}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 28px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;}
+  .card .n{font-size:24px;font-weight:600;}
+  .card .l{color:var(--sub);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;margin-top:2px;}
+  .card.red .n{color:var(--red);} .card.orange .n{color:var(--orange);} .card.green .n{color:var(--green);}
+  .filters{display:flex;gap:8px;margin:0 28px 12px;flex-wrap:wrap;}
+  select,.search{padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;background:#fff;color:var(--ink);}
+  .search{flex:1;min-width:180px;}
+  table{width:calc(100% - 56px);margin:0 28px 40px;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12.8px;}
+  th{text-align:left;padding:9px 10px;background:#fafaf9;border-bottom:1px solid var(--line);color:var(--sub);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;white-space:nowrap;}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:#fbfaf8;}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+  .pill.hecho{background:#eef4ef;color:var(--gray);}
+  .pill.curso{background:var(--accent-soft);color:var(--accent);}
+  .pill.pendiente{background:#f2f0ec;color:#8a8578;}
+  .pill.bloqueada{background:#fbe9e7;color:var(--red);}
+  .pill.validacion{background:#fef3e2;color:var(--orange);}
+  .prio-ALTA{color:var(--red);font-weight:600;}
+  .prio-MEDIA{color:var(--orange);font-weight:600;}
+  .prio-BAJA{color:var(--sub);}
+  .empty{padding:40px;text-align:center;color:var(--sub);}
+  .semaforo{font-size:14px;}
+  .viewTabs{display:flex;gap:6px;margin:0 28px 14px;}
+  .viewTabs button{padding:7px 14px;border:1px solid var(--line);background:#fff;border-radius:7px;font-size:12.5px;cursor:pointer;color:var(--sub);}
+  .viewTabs button.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .respPanel{margin:0 28px 30px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;}
+  .respBar{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .respName{width:130px;flex:none;font-weight:600;font-size:12.5px;}
+  .respTrack{flex:1;height:16px;background:#efedea;border-radius:8px;overflow:hidden;display:flex;}
+  .respSeg{height:100%;}
+  .seg-hecho{background:var(--gray);}
+  .seg-curso{background:var(--accent);}
+  .seg-pendiente{background:#c9c3b6;}
+  .seg-bloqueada{background:var(--red);}
+  .seg-validacion{background:var(--orange);}
+  .respTotal{width:70px;flex:none;font-size:11.5px;color:var(--sub);text-align:right;}
+  .legend{display:flex;gap:14px;margin:0 0 14px;font-size:11px;color:var(--sub);flex-wrap:wrap;}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .legend i{width:9px;height:9px;border-radius:3px;display:inline-block;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Tablero de Seguimiento — FCH</h1>
+  <div class="sub">Formando Capital Humano · vista viva de tareas por área ejecutora, proveedora y versión</div>
+</header>
+
+<div class="setup">
+  <span>Fuente de datos (URL del Apps Script Web App):</span>
+  <input id="srcUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+  <button onclick="loadData()">Conectar</button>
+  <span class="sub" id="statusMsg">Mostrando datos de ejemplo.</span>
+</div>
+
+<div class="cards" id="cards"></div>
+
+<div class="filters">
+  <select id="fArea"></select>
+  <select id="fProveedora"></select>
+  <select id="fVersion"></select>
+  <select id="fEstado"></select>
+  <select id="fResponsable"></select>
+  <input class="search" id="fSearch" placeholder="Buscar tarea, responsable...">
+</div>
+
+<div class="viewTabs">
+  <button id="tabTabla" class="active" onclick="setView('tabla')">Todas las tareas</button>
+  <button id="tabResponsable" onclick="setView('responsable')">Por responsable</button>
+</div>
+
+<div class="respPanel" id="respPanel" style="display:none;">
+  <div class="legend">
+    <span><i style="background:#c9c3b6"></i>Pendiente</span>
+    <span><i style="background:var(--accent)"></i>En curso</span>
+    <span><i style="background:var(--orange)"></i>Esperando validación</span>
+    <span><i style="background:var(--red)"></i>Bloqueada</span>
+    <span><i style="background:var(--gray)"></i>HECHO</span>
+  </div>
+  <div id="respBars"></div>
+</div>
+
+<table id="tbl">
+  <thead>
+    <tr>
+      <th data-k="Semáforo">·</th>
+      <th data-k="Área ejecutora">Área ejecutora</th>
+      <th data-k="Área proveedora">Proveedora</th>
+      <th data-k="Versión objetivo">Versión</th>
+      <th data-k="Tarea concreta">Tarea</th>
+      <th data-k="Responsable">Responsable</th>
+      <th data-k="Estado">Estado</th>
+      <th data-k="% Avance">%</th>
+      <th data-k="Prioridad">Prioridad</th>
+      <th data-k="Fecha de vencimiento">Vence</th>
+    </tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+<script>
+const SAMPLE = [
+  {"Área ejecutora":"UX","Área proveedora":"Situación de calle","Versión objetivo":"V1/7","Tarea concreta":"Rediseñar flujo de derivación","Responsable":"Flor","Estado":"En curso","% Avance":50,"Prioridad":"ALTA","Fecha de vencimiento":"2026-07-10"},
+  {"Área ejecutora":"Programación","Área proveedora":"INET","Versión objetivo":"V1/7","Tarea concreta":"Liberar cupos Voucher","Responsable":"Ignacio","Estado":"Bloqueada","% Avance":25,"Prioridad":"ALTA","Fecha de vencimiento":"2026-07-04"},
+  {"Área ejecutora":"Formación","Área proveedora":"SEDRONAR","Versión objetivo":"V1/7","Tarea concreta":"Adecuar CAI","Responsable":"Belu","Estado":"En curso","% Avance":50,"Prioridad":"MEDIA","Fecha de vencimiento":"2026-07-15"},
+  {"Área ejecutora":"Datos","Área proveedora":"N/A","Versión objetivo":"Backlog","Tarea concreta":"Publicar cursos actualizados","Responsable":"Maxi","Estado":"Pendiente","% Avance":0,"Prioridad":"BAJA","Fecha de vencimiento":"2026-07-20"},
+  {"Área ejecutora":"MDA","Área proveedora":"Trabajo","Versión objetivo":"V22","Tarea concreta":"Cerrar tablero MDA con Miguel","Responsable":"Belu","Estado":"HECHO","% Avance":100,"Prioridad":"ALTA","Fecha de vencimiento":"2026-06-20"},
+  {"Área ejecutora":"PM","Área proveedora":"Políticas Alimentarias","Versión objetivo":"V1/7","Tarea concreta":"Aprobar guiones PNUD","Responsable":"Brenda","Estado":"Esperando validación","% Avance":75,"Prioridad":"MEDIA","Fecha de vencimiento":"2026-07-08"},
+];
+
+let DATA = SAMPLE;
+
+function semaforo(t){
+  if(t.Estado === 'HECHO') return '⚪';
+  if(t.Estado === 'Bloqueada') return '🔴';
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const venc = new Date(t['Fecha de vencimiento']);
+  if(isNaN(venc)) return '🟢';
+  const diff = (venc - hoy)/86400000;
+  if(diff < 0) return '🔴';
+  if(diff <= 3) return '🟠';
+  return '🟢';
+}
+
+function uniq(arr){ return [...new Set(arr.filter(Boolean))].sort(); }
+
+function fillFilter(id, values, label){
+  const sel = document.getElementById(id);
+  sel.innerHTML = `<option value="">${label}</option>` + values.map(v=>`<option value="${v}">${v}</option>`).join('');
+  sel.onchange = render;
+}
+
+function buildFilters(){
+  fillFilter('fArea', uniq(DATA.map(d=>d['Área ejecutora'])), 'Área ejecutora');
+  fillFilter('fProveedora', uniq(DATA.map(d=>d['Área proveedora'])), 'Área proveedora');
+  fillFilter('fVersion', uniq(DATA.map(d=>d['Versión objetivo'])), 'Versión objetivo');
+  fillFilter('fEstado', uniq(DATA.map(d=>d.Estado)), 'Estado');
+  fillFilter('fResponsable', uniq(DATA.map(d=>d.Responsable)), 'Responsable');
+}
+
+let currentView = 'tabla';
+function setView(v){
+  currentView = v;
+  document.getElementById('tabTabla').classList.toggle('active', v==='tabla');
+  document.getElementById('tabResponsable').classList.toggle('active', v==='responsable');
+  document.getElementById('respPanel').style.display = v==='responsable' ? 'block' : 'none';
+  document.getElementById('tbl').style.display = v==='tabla' ? 'table' : 'none';
+  render();
+}
+
+function renderResponsables(rows){
+  const estados = ['Pendiente','En curso','Esperando validación','Bloqueada','HECHO'];
+  const segClass = {'Pendiente':'seg-pendiente','En curso':'seg-curso','Esperando validación':'seg-validacion','Bloqueada':'seg-bloqueada','HECHO':'seg-hecho'};
+  const responsables = uniq(rows.map(r=>r.Responsable));
+  const cont = document.getElementById('respBars');
+  if(!responsables.length){
+    cont.innerHTML = `<div class="empty">No hay tareas que coincidan con estos filtros.</div>`;
+    return;
+  }
+  cont.innerHTML = responsables.map(resp=>{
+    const tareas = rows.filter(r=>r.Responsable===resp);
+    const total = tareas.length;
+    const segs = estados.map(e=>{
+      const n = tareas.filter(t=>t.Estado===e).length;
+      if(!n) return '';
+      const pct = (n/total*100).toFixed(1);
+      return `<div class="respSeg ${segClass[e]}" style="width:${pct}%" title="${e}: ${n}"></div>`;
+    }).join('');
+    return `
+      <div class="respBar">
+        <div class="respName">${resp}</div>
+        <div class="respTrack">${segs}</div>
+        <div class="respTotal">${total} tareas</div>
+      </div>`;
+  }).join('');
+}
+
+function pillClass(estado){
+  return {'HECHO':'hecho','En curso':'curso','Pendiente':'pendiente','Bloqueada':'bloqueada','Esperando validación':'validacion'}[estado] || '';
+}
+
+function renderCards(rows){
+  const total = rows.length;
+  const vencidas = rows.filter(r=>semaforo(r)==='🔴' && r.Estado!=='HECHO').length;
+  const bloqueadas = rows.filter(r=>r.Estado==='Bloqueada').length;
+  const hechas = rows.filter(r=>r.Estado==='HECHO').length;
+  const pct = total ? Math.round(hechas/total*100) : 0;
+  document.getElementById('cards').innerHTML = `
+    <div class="card"><div class="n">${total}</div><div class="l">Tareas visibles</div></div>
+    <div class="card red"><div class="n">${vencidas}</div><div class="l">Vencidas / en riesgo</div></div>
+    <div class="card orange"><div class="n">${bloqueadas}</div><div class="l">Bloqueadas</div></div>
+    <div class="card green"><div class="n">${pct}%</div><div class="l">Completado</div></div>
+  `;
+}
+
+function render(){
+  const area = document.getElementById('fArea').value;
+  const prov = document.getElementById('fProveedora').value;
+  const ver = document.getElementById('fVersion').value;
+  const est = document.getElementById('fEstado').value;
+  const resp = document.getElementById('fResponsable').value;
+  const q = document.getElementById('fSearch').value.toLowerCase();
+
+  let rows = DATA.filter(r =>
+    (!area || r['Área ejecutora']===area) &&
+    (!prov || r['Área proveedora']===prov) &&
+    (!ver || r['Versión objetivo']===ver) &&
+    (!est || r.Estado===est) &&
+    (!resp || r.Responsable===resp) &&
+    (!q || JSON.stringify(r).toLowerCase().includes(q))
+  );
+
+  renderCards(rows);
+
+  if(currentView === 'responsable'){
+    renderResponsables(rows);
+    return;
+  }
+
+  const tbody = document.getElementById('tbody');
+  if(!rows.length){
+    tbody.innerHTML = `<tr><td colspan="10" class="empty">No hay tareas que coincidan con estos filtros.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td class="semaforo">${semaforo(r)}</td>
+      <td>${r['Área ejecutora']||''}</td>
+      <td>${r['Área proveedora']||''}</td>
+      <td>${r['Versión objetivo']||''}</td>
+      <td>${r['Tarea concreta']||''}</td>
+      <td>${r['Responsable']||''}</td>
+      <td><span class="pill ${pillClass(r.Estado)}">${r.Estado||''}</span></td>
+      <td>${r['% Avance']??''}</td>
+      <td class="prio-${r.Prioridad||''}">${r.Prioridad||''}</td>
+      <td>${r['Fecha de vencimiento']||''}</td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('fSearch').addEventListener('input', render);
+
+document.querySelectorAll('th[data-k]').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const k = th.dataset.k;
+    DATA = [...DATA].sort((a,b)=> (a[k]||'').toString().localeCompare((b[k]||'').toString()));
+    render();
+  });
+});
+
+async function loadData(){
+  const url = document.getElementById('srcUrl').value.trim();
+  const statusMsg = document.getElementById('statusMsg');
+  if(!url){ statusMsg.textContent = 'Pegá la URL del Web App primero.'; return; }
+  statusMsg.textContent = 'Cargando...';
+  try{
+    const res = await fetch(url);
+    const json = await res.json();
+    DATA = json;
+    statusMsg.textContent = `Conectado — ${DATA.length} tareas cargadas.`;
+    buildFilters();
+    render();
+  }catch(err){
+    statusMsg.textContent = 'No se pudo conectar (revisá que el Web App esté publicado con acceso "Cualquier usuario").';
+  }
+}
+
+buildFilters();
+render();
+</script>
+</body>
+</html>
