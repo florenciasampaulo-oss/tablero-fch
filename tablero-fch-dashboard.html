@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Tablero FCH · Centro de Comando</title>
+<style>
+  :root{
+    --bg:#f6f5f3; --panel:#ffffff; --ink:#1c1c1e; --sub:#6b6b6f;
+    --line:#e4e2de; --accent:#2f6f5e; --accent-soft:#e3efe9;
+    --red:#c5453b; --red-soft:#fbe9e7; --orange:#d98a2b; --orange-soft:#fef3e2;
+    --green:#3f8f5f; --gray:#9a9a9a;
+    --font: 'Inter', -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;}
+  header{padding:20px 28px 0;background:var(--panel);border-bottom:1px solid var(--line);}
+  .headTop{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;}
+  h1{font-size:19px;margin:0 0 2px;letter-spacing:-0.01em;}
+  .sub{color:var(--sub);font-size:12.5px;}
+  .statusPill{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.03em;background:var(--accent-soft);color:var(--accent);text-transform:uppercase;}
+  nav{display:flex;gap:4px;margin-top:16px;}
+  nav button{padding:10px 16px;border:none;background:none;font-size:13px;font-weight:600;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;}
+  nav button.active{color:var(--accent);border-bottom-color:var(--accent);}
+  main{padding:24px 28px 50px;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .hero{display:flex;gap:28px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px 28px;margin-bottom:20px;flex-wrap:wrap;}
+  .heroPct{font-size:48px;font-weight:700;color:var(--accent);line-height:1;}
+  .heroLabel{color:var(--sub);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-top:4px;}
+  .heroStats{display:flex;gap:32px;flex-wrap:wrap;}
+  .heroStat .n{font-size:22px;font-weight:700;}
+  .heroStat .l{color:var(--sub);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;}
+  .heroStat.red .n{color:var(--red);} .heroStat.orange .n{color:var(--orange);}
+
+  h2.sectionTitle{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub);margin:0 0 12px;}
+
+  .areaGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:28px;}
+  .areaCard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;cursor:pointer;transition:border-color .15s;}
+  .areaCard:hover{border-color:var(--accent);}
+  .areaCard .name{font-weight:700;font-size:13.5px;margin-bottom:8px;}
+  .areaCard .barTrack{height:8px;background:#efedea;border-radius:4px;overflow:hidden;margin-bottom:8px;}
+  .areaCard .barFill{height:100%;background:var(--accent);}
+  .areaCard .meta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub);}
+  .areaCard .pct{font-weight:700;color:var(--ink);}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;}
+  .card .n{font-size:24px;font-weight:600;}
+  .card .l{color:var(--sub);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;margin-top:2px;}
+  .card.red .n{color:var(--red);} .card.orange .n{color:var(--orange);} .card.green .n{color:var(--green);}
+
+  .listPanel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 0;margin-bottom:20px;}
+  .listRow{display:flex;justify-content:space-between;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);font-size:12.8px;}
+  .listRow:last-child{border-bottom:none;}
+  .listRow .t{font-weight:500;}
+  .listRow .m{color:var(--sub);font-size:11.5px;}
+  .emptyList{padding:30px;text-align:center;color:var(--sub);font-size:12.5px;}
+
+  .filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+  select,.search{padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;background:#fff;color:var(--ink);}
+  .search{flex:1;min-width:180px;}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12.8px;margin-bottom:30px;}
+  th{text-align:left;padding:9px 10px;background:#fafaf9;border-bottom:1px solid var(--line);color:var(--sub);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;white-space:nowrap;}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:#fbfaf8;}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+  .pill.hecho{background:#eef4ef;color:var(--gray);}
+  .pill.curso{background:var(--accent-soft);color:var(--accent);}
+  .pill.pendiente{background:#f2f0ec;color:#8a8578;}
+  .pill.bloqueada{background:var(--red-soft);color:var(--red);}
+  .pill.validacion{background:var(--orange-soft);color:var(--orange);}
+  .prio-ALTA{color:var(--red);font-weight:600;}
+  .prio-MEDIA{color:var(--orange);font-weight:600;}
+  .prio-BAJA{color:var(--sub);}
+  .semaforo{font-size:14px;}
+
+  .viewTabs{display:flex;gap:6px;margin-bottom:14px;}
+  .viewTabs button{padding:7px 14px;border:1px solid var(--line);background:#fff;border-radius:7px;font-size:12.5px;cursor:pointer;color:var(--sub);}
+  .viewTabs button.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .respBar{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .respName{width:130px;flex:none;font-weight:600;font-size:12.5px;}
+  .respTrack{flex:1;height:16px;background:#efedea;border-radius:8px;overflow:hidden;display:flex;}
+  .respSeg{height:100%;}
+  .seg-hecho{background:var(--gray);}
+  .seg-curso{background:var(--accent);}
+  .seg-pendiente{background:#c9c3b6;}
+  .seg-bloqueada{background:var(--red);}
+  .seg-validacion{background:var(--orange);}
+  .respTotal{width:70px;flex:none;font-size:11.5px;color:var(--sub);text-align:right;}
+  .legend{display:flex;gap:14px;margin:0 0 14px;font-size:11px;color:var(--sub);flex-wrap:wrap;}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .legend i{width:9px;height:9px;border-radius:3px;display:inline-block;}
+  .respPanel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:30px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="headTop">
+    <div>
+      <h1>Formando Capital Humano</h1>
+      <div class="sub">Centro de Comando · tareas, áreas y responsables en vivo</div>
+    </div>
+    <span class="statusPill" id="statusPill">Cargando…</span>
+  </div>
+  <nav>
+    <button class="active" data-view="home" onclick="setMainView('home')">Home</button>
+    <button data-view="tareas" onclick="setMainView('tareas')">Tareas</button>
+    <button data-view="kpis" onclick="setMainView('kpis')">KPIs</button>
+    <button data-view="actividad" onclick="setMainView('actividad')">Actividad reciente</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- HOME -->
+  <section class="view active" id="view-home">
+    <div class="hero">
+      <div>
+        <div class="heroPct" id="heroPct">—</div>
+        <div class="heroLabel">Avance general</div>
+      </div>
+      <div class="heroStats">
+        <div class="heroStat"><div class="n" id="heroTotal">—</div><div class="l">Tareas totales</div></div>
+        <div class="heroStat red"><div class="n" id="heroVencidas">—</div><div class="l">Vencidas</div></div>
+        <div class="heroStat orange"><div class="n" id="heroBloqueadas">—</div><div class="l">Bloqueadas</div></div>
+      </div>
+    </div>
+
+    <h2 class="sectionTitle">Avance por área ejecutora — tocá para ver el detalle</h2>
+    <div class="areaGrid" id="areaGrid"></div>
+  </section>
+
+  <!-- TAREAS -->
+  <section class="view" id="view-tareas">
+    <div class="filters">
+      <select id="fArea"></select>
+      <select id="fProveedora"></select>
+      <select id="fVersion"></select>
+      <select id="fEstado"></select>
+      <select id="fResponsable"></select>
+      <input class="search" id="fSearch" placeholder="Buscar tarea, responsable...">
+    </div>
+
+    <div class="viewTabs">
+      <button id="tabTabla" class="active" onclick="setTableView('tabla')">Todas las tareas</button>
+      <button id="tabResponsable" onclick="setTableView('responsable')">Por responsable</button>
+    </div>
+
+    <div class="respPanel" id="respPanel" style="display:none;">
+      <div class="legend">
+        <span><i style="background:#c9c3b6"></i>Pendiente</span>
+        <span><i style="background:var(--accent)"></i>En curso</span>
+        <span><i style="background:var(--orange)"></i>Esperando validación</span>
+        <span><i style="background:var(--red)"></i>Bloqueada</span>
+        <span><i style="background:var(--gray)"></i>HECHO</span>
+      </div>
+      <div id="respBars"></div>
+    </div>
+
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th data-k="Semáforo">·</th>
+          <th data-k="Área ejecutora">Área ejecutora</th>
+          <th data-k="Área proveedora">Proveedora</th>
+          <th data-k="Versión objetivo">Versión</th>
+          <th data-k="Tarea concreta">Tarea</th>
+          <th data-k="Responsable">Responsable</th>
+          <th data-k="Estado">Estado</th>
+          <th data-k="% Avance">%</th>
+          <th data-k="Prioridad">Prioridad</th>
+          <th data-k="Fecha de vencimiento">Vence</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </section>
+
+  <!-- KPIS -->
+  <section class="view" id="view-kpis">
+    <div class="cards" id="kpiCards"></div>
+
+    <h2 class="sectionTitle">Tareas vencidas</h2>
+    <div class="listPanel" id="kpiVencidas"></div>
+
+    <h2 class="sectionTitle">Tareas bloqueadas</h2>
+    <div class="listPanel" id="kpiBloqueadas"></div>
+
+    <h2 class="sectionTitle">Avance por responsable</h2>
+    <div class="respPanel" id="kpiResp"></div>
+  </section>
+
+  <!-- ACTIVIDAD -->
+  <section class="view" id="view-actividad">
+    <h2 class="sectionTitle">Últimas tareas actualizadas</h2>
+    <div class="listPanel" id="actividadList"></div>
+  </section>
+
+</main>
+
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwZ93OO5hTFSZG95jMqzO0JsaxEG5Zfu7ZnQ9FXOsrvgnWD0l4EAg_jq14j5mDRJF4R/exec";
+
+const SAMPLE = [
+  {"Área ejecutora":"UX","Área proveedora":"Situación de calle","Versión objetivo":"V1/7","Tarea concreta":"Rediseñar flujo de derivación","Responsable":"Flor","Estado":"En curso","% Avance":50,"Prioridad":"ALTA","Fecha de vencimiento":"2026-07-10","Última actualización":"2026-07-15"},
+  {"Área ejecutora":"Programación/Sistemas","Área proveedora":"INET","Versión objetivo":"V1/7","Tarea concreta":"Liberar cupos Voucher","Responsable":"Ignacio","Estado":"Bloqueada","% Avance":25,"Prioridad":"ALTA","Fecha de vencimiento":"2026-07-04","Última actualización":"2026-07-14"},
+  {"Área ejecutora":"Formación","Área proveedora":"SEDRONAR","Versión objetivo":"V1/7","Tarea concreta":"Adecuar CAI","Responsable":"Belu","Estado":"En curso","% Avance":50,"Prioridad":"MEDIA","Fecha de vencimiento":"2026-07-15","Última actualización":"2026-07-13"},
+  {"Área ejecutora":"Datos","Área proveedora":"N/A","Versión objetivo":"Backlog","Tarea concreta":"Publicar cursos actualizados","Responsable":"Maxi","Estado":"Pendiente","% Avance":0,"Prioridad":"BAJA","Fecha de vencimiento":"2026-07-20","Última actualización":"2026-07-10"},
+  {"Área ejecutora":"MDA","Área proveedora":"Trabajo","Versión objetivo":"V22","Tarea concreta":"Cerrar tablero MDA con Miguel","Responsable":"Belu","Estado":"HECHO","% Avance":100,"Prioridad":"ALTA","Fecha de vencimiento":"2026-06-20","Última actualización":"2026-06-21"},
+  {"Área ejecutora":"Subsecretaría","Área proveedora":"Políticas Alimentarias","Versión objetivo":"V1/7","Tarea concreta":"Aprobar guiones PNUD","Responsable":"Brenda","Estado":"Esperando validación","% Avance":75,"Prioridad":"MEDIA","Fecha de vencimiento":"2026-07-08","Última actualización":"2026-07-12"},
+];
+
+let DATA = SAMPLE;
+const ESTADOS = ['Pendiente','En curso','Esperando validación','Bloqueada','HECHO'];
+const SEG_CLASS = {'Pendiente':'seg-pendiente','En curso':'seg-curso','Esperando validación':'seg-validacion','Bloqueada':'seg-bloqueada','HECHO':'seg-hecho'};
+
+function semaforo(t){
+  if(t.Estado === 'HECHO') return '⚪';
+  if(t.Estado === 'Bloqueada') return '🔴';
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const venc = new Date(t['Fecha de vencimiento']);
+  if(isNaN(venc)) return '🟢';
+  const diff = (venc - hoy)/86400000;
+  if(diff < 0) return '🔴';
+  if(diff <= 3) return '🟠';
+  return '🟢';
+}
+function uniq(arr){ return [...new Set(arr.filter(Boolean))].sort(); }
+function pillClass(estado){
+  return {'HECHO':'hecho','En curso':'curso','Pendiente':'pendiente','Bloqueada':'bloqueada','Esperando validación':'validacion'}[estado] || '';
+}
+function relativeTime(dateStr){
+  const d = new Date(dateStr);
+  if(isNaN(d)) return '';
+  const diffMs = Date.now() - d.getTime();
+  const days = Math.floor(diffMs/86400000);
+  if(days <= 0) return 'hoy';
+  if(days === 1) return 'hace 1 día';
+  if(days < 30) return `hace ${days} días`;
+  const months = Math.floor(days/30);
+  return `hace ${months} mes${months>1?'es':''}`;
+}
+
+// ---------- Navegación principal (Home / Tareas / KPIs / Actividad) ----------
+function setMainView(v){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active', b.dataset.view===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  if(v==='home') renderHome();
+  if(v==='kpis') renderKpis();
+  if(v==='actividad') renderActividad();
+}
+
+// ---------- HOME ----------
+function renderHome(){
+  const total = DATA.length;
+  const hechas = DATA.filter(r=>r.Estado==='HECHO').length;
+  const vencidas = DATA.filter(r=>semaforo(r)==='🔴' && r.Estado!=='HECHO').length;
+  const bloqueadas = DATA.filter(r=>r.Estado==='Bloqueada').length;
+  const pct = total ? Math.round(hechas/total*100) : 0;
+
+  document.getElementById('heroPct').textContent = pct+'%';
+  document.getElementById('heroTotal').textContent = total;
+  document.getElementById('heroVencidas').textContent = vencidas;
+  document.getElementById('heroBloqueadas').textContent = bloqueadas;
+
+  const pill = document.getElementById('statusPill');
+  pill.textContent = bloqueadas > 0 ? 'Con bloqueos activos' : (pct >= 80 ? 'En curso · Dentro de plan' : 'En curso');
+
+  const areas = uniq(DATA.map(r=>r['Área ejecutora']));
+  const grid = document.getElementById('areaGrid');
+  grid.innerHTML = areas.map(area=>{
+    const tareas = DATA.filter(r=>r['Área ejecutora']===area);
+    const h = tareas.filter(r=>r.Estado==='HECHO').length;
+    const p = tareas.length ? Math.round(h/tareas.length*100) : 0;
+    return `
+      <div class="areaCard" onclick="goToAreaTareas('${area.replace(/'/g,"\\'")}')">
+        <div class="name">${area}</div>
+        <div class="barTrack"><div class="barFill" style="width:${p}%"></div></div>
+        <div class="meta"><span>${h}/${tareas.length} tareas</span><span class="pct">${p}%</span></div>
+      </div>`;
+  }).join('');
+}
+
+function goToAreaTareas(area){
+  setMainView('tareas');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active', b.dataset.view==='tareas'));
+  document.getElementById('fArea').value = area;
+  render();
+}
+
+// ---------- KPIs ----------
+function renderKpis(){
+  const total = DATA.length;
+  const hechas = DATA.filter(r=>r.Estado==='HECHO').length;
+  const vencidasRows = DATA.filter(r=>semaforo(r)==='🔴' && r.Estado!=='HECHO');
+  const bloqueadasRows = DATA.filter(r=>r.Estado==='Bloqueada');
+  const pct = total ? Math.round(hechas/total*100) : 0;
+
+  document.getElementById('kpiCards').innerHTML = `
+    <div class="card"><div class="n">${total}</div><div class="l">Tareas totales</div></div>
+    <div class="card red"><div class="n">${vencidasRows.length}</div><div class="l">Vencidas</div></div>
+    <div class="card orange"><div class="n">${bloqueadasRows.length}</div><div class="l">Bloqueadas</div></div>
+    <div class="card green"><div class="n">${pct}%</div><div class="l">Completado</div></div>
+  `;
+
+  const renderList = (rows, elId, extra) => {
+    const el = document.getElementById(elId);
+    if(!rows.length){ el.innerHTML = `<div class="emptyList">Nada para mostrar acá 🎉</div>`; return; }
+    el.innerHTML = rows.map(r=>`
+      <div class="listRow">
+        <div><span class="t">${r['Tarea concreta']}</span><br><span class="m">${r['Área ejecutora']} · ${r['Responsable']||'sin asignar'}</span></div>
+        <div class="m">${extra(r)}</div>
+      </div>`).join('');
+  };
+  renderList(vencidasRows, 'kpiVencidas', r=>r['Fecha de vencimiento']||'');
+  renderList(bloqueadasRows, 'kpiBloqueadas', r=>r['Estado']);
+
+  const responsables = uniq(DATA.map(r=>r.Responsable));
+  const respEl = document.getElementById('kpiResp');
+  if(!responsables.length){
+    respEl.innerHTML = `<div class="emptyList">Sin datos.</div>`;
+  } else {
+    respEl.innerHTML = responsables.map(resp=>{
+      const tareas = DATA.filter(r=>r.Responsable===resp);
+      const totalR = tareas.length;
+      const segs = ESTADOS.map(e=>{
+        const n = tareas.filter(t=>t.Estado===e).length;
+        if(!n) return '';
+        const p = (n/totalR*100).toFixed(1);
+        return `<div class="respSeg ${SEG_CLASS[e]}" style="width:${p}%" title="${e}: ${n}"></div>`;
+      }).join('');
+      return `<div class="respBar"><div class="respName">${resp}</div><div class="respTrack">${segs}</div><div class="respTotal">${totalR} tareas</div></div>`;
+    }).join('');
+  }
+}
+
+// ---------- ACTIVIDAD ----------
+function renderActividad(){
+  const withDate = DATA.filter(r=>r['Última actualización']);
+  const sorted = [...withDate].sort((a,b)=> new Date(b['Última actualización']) - new Date(a['Última actualización']));
+  const top = sorted.slice(0,30);
+  const el = document.getElementById('actividadList');
+  if(!top.length){
+    el.innerHTML = `<div class="emptyList">Todavía no hay actividad registrada.</div>`;
+    return;
+  }
+  el.innerHTML = top.map(r=>`
+    <div class="listRow">
+      <div><span class="t">${r['Tarea concreta']}</span><br><span class="m">${r['Área ejecutora']} · ${r['Responsable']||'sin asignar'} · <span class="pill ${pillClass(r.Estado)}">${r.Estado||''}</span></span></div>
+      <div class="m">${relativeTime(r['Última actualización'])}</div>
+    </div>`).join('');
+}
+
+// ---------- TAREAS (tabla + filtros, igual que antes) ----------
+function fillFilter(id, values, label){
+  const sel = document.getElementById(id);
+  const prev = sel.value;
+  sel.innerHTML = `<option value="">${label}</option>` + values.map(v=>`<option value="${v}">${v}</option>`).join('');
+  sel.value = prev;
+  sel.onchange = render;
+}
+function buildFilters(){
+  fillFilter('fArea', uniq(DATA.map(d=>d['Área ejecutora'])), 'Área ejecutora');
+  fillFilter('fProveedora', uniq(DATA.map(d=>d['Área proveedora'])), 'Área proveedora');
+  fillFilter('fVersion', uniq(DATA.map(d=>d['Versión objetivo'])), 'Versión objetivo');
+  fillFilter('fEstado', uniq(DATA.map(d=>d.Estado)), 'Estado');
+  fillFilter('fResponsable', uniq(DATA.map(d=>d.Responsable)), 'Responsable');
+}
+
+let currentTableView = 'tabla';
+function setTableView(v){
+  currentTableView = v;
+  document.getElementById('tabTabla').classList.toggle('active', v==='tabla');
+  document.getElementById('tabResponsable').classList.toggle('active', v==='responsable');
+  document.getElementById('respPanel').style.display = v==='responsable' ? 'block' : 'none';
+  document.getElementById('tbl').style.display = v==='tabla' ? 'table' : 'none';
+  render();
+}
+
+function renderResponsables(rows){
+  const responsables = uniq(rows.map(r=>r.Responsable));
+  const cont = document.getElementById('respBars');
+  if(!responsables.length){ cont.innerHTML = `<div class="emptyList">No hay tareas que coincidan con estos filtros.</div>`; return; }
+  cont.innerHTML = responsables.map(resp=>{
+    const tareas = rows.filter(r=>r.Responsable===resp);
+    const total = tareas.length;
+    const segs = ESTADOS.map(e=>{
+      const n = tareas.filter(t=>t.Estado===e).length;
+      if(!n) return '';
+      const pct = (n/total*100).toFixed(1);
+      return `<div class="respSeg ${SEG_CLASS[e]}" style="width:${pct}%" title="${e}: ${n}"></div>`;
+    }).join('');
+    return `<div class="respBar"><div class="respName">${resp}</div><div class="respTrack">${segs}</div><div class="respTotal">${total} tareas</div></div>`;
+  }).join('');
+}
+
+function render(){
+  const area = document.getElementById('fArea').value;
+  const prov = document.getElementById('fProveedora').value;
+  const ver = document.getElementById('fVersion').value;
+  const est = document.getElementById('fEstado').value;
+  const resp = document.getElementById('fResponsable').value;
+  const q = document.getElementById('fSearch').value.toLowerCase();
+
+  let rows = DATA.filter(r =>
+    (!area || r['Área ejecutora']===area) &&
+    (!prov || r['Área proveedora']===prov) &&
+    (!ver || r['Versión objetivo']===ver) &&
+    (!est || r.Estado===est) &&
+    (!resp || r.Responsable===resp) &&
+    (!q || JSON.stringify(r).toLowerCase().includes(q))
+  );
+
+  if(currentTableView === 'responsable'){ renderResponsables(rows); return; }
+
+  const tbody = document.getElementById('tbody');
+  if(!rows.length){
+    tbody.innerHTML = `<tr><td colspan="10" class="emptyList">No hay tareas que coincidan con estos filtros.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td class="semaforo">${semaforo(r)}</td>
+      <td>${r['Área ejecutora']||''}</td>
+      <td>${r['Área proveedora']||''}</td>
+      <td>${r['Versión objetivo']||''}</td>
+      <td>${r['Tarea concreta']||''}</td>
+      <td>${r['Responsable']||''}</td>
+      <td><span class="pill ${pillClass(r.Estado)}">${r.Estado||''}</span></td>
+      <td>${r['% Avance']??''}</td>
+      <td class="prio-${r.Prioridad||''}">${r.Prioridad||''}</td>
+      <td>${r['Fecha de vencimiento']||''}</td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('fSearch').addEventListener('input', render);
+document.querySelectorAll('th[data-k]').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const k = th.dataset.k;
+    DATA = [...DATA].sort((a,b)=> (a[k]||'').toString().localeCompare((b[k]||'').toString()));
+    render();
+  });
+});
+
+// ---------- Carga de datos ----------
+async function loadData(){
+  const pill = document.getElementById('statusPill');
+  try{
+    const res = await fetch(APPS_SCRIPT_URL);
+    const json = await res.json();
+    DATA = json;
+  }catch(err){
+    pill.textContent = 'Sin conexión (datos demo)';
+  }
+  buildFilters();
+  render();
+  renderHome();
+}
+
+buildFilters();
+render();
+renderHome();
+loadData();
+</script>
+</body>
+</html>
